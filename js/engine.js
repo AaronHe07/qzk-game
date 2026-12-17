@@ -10,6 +10,11 @@ let cumulative=0;
 for(const {star} of C.starBands){cumulative+=C.rates[star];thresholds.push([star,cumulative]);}
 function naturalStar(r){for(const [star,bound] of thresholds) if(r<bound)return star;return 1;}
 function sample(star,rng){const pool=pools[star];return pool[Math.floor(rng()*pool.length)];}
+// Natural pulls choose from the complete visible pool, so every player has
+// exactly the same chance. Star rates therefore follow the number of players
+// in each pool; guarantees are the only intentional exception.
+const visiblePool=players.filter(p=>!p.hidden);
+function samplePlayer(rng,minStar=1){const pool=minStar>1?visiblePool.filter(p=>p.star>=minStar):visiblePool;return pool[Math.floor(rng()*pool.length)];}
 function credit(cards,id){const count=(cards[id]||0)+1;return {...cards,[id]:count};}
 function debit(cards,id){const next={...cards};if(--next[id]===0)delete next[id];return next;}
 function sampleHidden(rng){return hiddenPool[Math.floor(rng()*hiddenPool.length)];}
@@ -17,8 +22,8 @@ function result(p,collection,isPity){const n=collection[p.id];return {playerId:p
 // 单张只结算卡册和保底。价格和历史记录由整个包统一结算。
 function drawOne(s,rng){
  const roll=rng(),hidden=roll>0&&roll<C.hidden.rate;
- const raw=hidden?5:naturalStar(hidden?1:(roll-C.hidden.rate)/(1-C.hidden.rate)), forced=!hidden&&s.pity5>=C.pity.fiveStarPity-1&&raw!==5;
- const p=hidden?sampleHidden(rng):sample(forced?5:raw,rng),collection=credit(s.collection,p.id);
+ const forced=!hidden&&s.pity5>=C.pity.fiveStarPity-1;
+ const p=hidden?sampleHidden(rng):samplePlayer(rng,forced?5:1),collection=credit(s.collection,p.id);
  return {state:{...s,collection,pity5:p.star===5?0:s.pity5+1,totalPulls:s.totalPulls+1},result:result(p,collection,forced)};
 }
 function draw(s,n,rng){
@@ -96,5 +101,5 @@ function valid(s){
   seen.add(id);return true;
  });
 }
-Q.engine=Object.freeze({fresh,valid,login,naturalStar,sample,drawOne,draw,drawTen:(s,rng)=>draw(s,10,rng),fitFactor,evaluate,candidates,place,release,switchFormation,autoPick,exportSquadSnapshot});
+Q.engine=Object.freeze({fresh,valid,login,naturalStar,sample,samplePlayer,drawOne,draw,drawTen:(s,rng)=>draw(s,10,rng),fitFactor,evaluate,candidates,place,release,switchFormation,autoPick,exportSquadSnapshot});
 })(globalThis.QZK);

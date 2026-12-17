@@ -348,7 +348,7 @@ const initialZh={A:'阿',B:'布',C:'克',D:'德',E:'埃',F:'弗',G:'格',H:'哈'
 function fallbackZh(en){
   return String(en||'球员').split(/\s+/).filter(Boolean).map(word=>initialZh[word[0].toUpperCase()]||'球').join('·');
 }
-function displayZh(p){ return p.hidden || /[\u4e00-\u9fff]/.test(p.name) ? p.name : (exactZh[p.en] || fallbackZh(p.en)); }
+function displayZh(p){ return p.hidden ? p.name : p.en; }
 function standardize(p){
   const ovr=p.hidden?99:Math.max(77,Math.min(91,Math.round(Number(p.ovr)||77)));
   const star=config.starBands.find(b=>ovr>=b.min).star;

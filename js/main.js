@@ -9,7 +9,8 @@ function createGame({rng=Math.random,now=()=>new Date(),backend}={}){
  function start(reset=false){
   if(reset)store.clear();
   const before=reset?E.fresh():store.load();
-  commit(E.login(before,localDay(now())));
+  const loaded=Q.UNLIMITED?{...before,coins:999999999}:before;
+  commit(E.login(loaded,localDay(now())));
   return before!==state;
  }
  function pull(n){const pack=E.draw(state,n,rng);if(!pack)return null;commit(pack.state);return pack.results;}

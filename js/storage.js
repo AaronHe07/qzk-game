@@ -1,6 +1,6 @@
 (function(Q){
 'use strict';
-const KEY='qzk_save_v1';
+const KEY=Q.SAVE_KEY||'qzk_save_v1';
 Q.storage=backend=>({
  load(){
   try{const s=JSON.parse(backend.getItem(KEY));if(Q.engine.valid(s))return {...Q.engine.fresh(),...s};}catch{}

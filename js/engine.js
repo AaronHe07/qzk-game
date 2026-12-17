@@ -3,7 +3,7 @@
 const {players,byId,formations,pools,hiddenPool,config:C}=Q.data;
 const slotsOf=s=>formations[s.squad.formation];
 const blank=formation=>({formation,slots:Object.fromEntries(formations[formation].map(x=>[x.id,null]))});
-function fresh(){return {version:1,coins:C.coins.initial,collection:{},squad:blank('4-3-3'),pity5:0,lastLoginDate:null,totalPulls:0,history:[],sound:true};}
+function fresh(){return {version:1,coins:Q.UNLIMITED?999999999:C.coins.initial,collection:{},squad:blank('4-3-3'),pity5:0,lastLoginDate:null,totalPulls:0,history:[],sound:true};}
 function login(s,today){return s.lastLoginDate===today?s:{...s,lastLoginDate:today,coins:s.coins+C.coins.dailyLogin};}
 const thresholds=[];
 let cumulative=0;
@@ -27,7 +27,7 @@ function drawOne(s,rng){
  return {state:{...s,collection,pity5:p.star===5?0:s.pity5+1,totalPulls:s.totalPulls+1},result:result(p,collection,forced)};
 }
 function draw(s,n,rng){
- const price=n===1?C.coins.singleCost:n===10?C.coins.tenCost:Infinity;
+ const price=Q.UNLIMITED?0:n===1?C.coins.singleCost:n===10?C.coins.tenCost:Infinity;
  if(s.coins<price)return null;
  let state={...s,coins:s.coins-price};const results=[];
  for(let i=0;i<n;i++){const next=drawOne(state,rng);state=next.state;results.push(next.result);}

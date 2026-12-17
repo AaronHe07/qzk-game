@@ -80,7 +80,7 @@ const hiddenPlayers=[
   {id:'h05',name:'钟佳函',en:'Zhong Jiahan',club:'mia',pos:'GK',alt:null,ovr:99,star:5,hidden:true,pace:99,phys:99,ctrl:99,pass:99,shoot:99,def:99}
 ];
 const clubs=[...baseClubs,...(Q.EXTRA_CLUBS||[]).filter(c=>!baseClubs.some(x=>x.id===c.id))];
-const players=[...basePlayers,...(Q.EXTRA_PLAYERS||[]),...hiddenPlayers];
+const rawPlayers=[...basePlayers,...(Q.EXTRA_PLAYERS||[]),...hiddenPlayers];
 const formations={
   "4-3-3": [
     {
@@ -338,6 +338,23 @@ const config={
     }
   ]
 };
+// Display names and ratings are normalized here so the original 50 and the
+// expanded pool always follow the same rules. English names remain in `en`.
+const exactZh={
+  'Kylian Mbappé':'姆巴佩','Jude Bellingham':'贝林厄姆','Federico Valverde':'巴尔韦德','Aurélien Tchouaméni':'楚阿梅尼','Álvaro Carreras':'卡雷拉斯','Lamine Yamal':'亚马尔','Pau Cubarsí':'库巴西','Joan García':'霍安·加西亚','Gerard Martín':'杰拉德·马丁','Marc Casadó':'卡萨多','Ousmane Dembélé':'登贝莱','Warren Zaïre-Emery':'扎伊尔-埃梅里','Matvey Safonov':'萨福诺夫','Lucas Beraldo':'贝拉尔多','Harry Kane':'凯恩','Jamal Musiala':'穆西亚拉','Aleksandar Pavlović':'帕夫洛维奇','Josip Stanišić':'斯塔尼希奇','Hiroki Ito':'伊藤洋辉','Erling Haaland':'哈兰德','Gianluigi Donnarumma':'多纳鲁马','Rúben Dias':'鲁本·迪亚斯','Jérémy Doku':'多库','Gabriel Magalhães':'加布里埃尔','Bukayo Saka':'萨卡','Viktor Gyökeres':'哲凯赖什','Gabriel Martinelli':'马丁内利','Myles Lewis-Skelly':'刘易斯-斯凯利','Bryan Mbeumo':'姆贝乌莫','Senne Lammens':'拉门斯','Leny Yoro':'约罗','Manuel Ugarte':'乌加特','Sandro Tonali':'托纳利','Pedro Porro':'佩德罗·波罗','Micky van de Ven':'范德文','Archie Gray':'阿尔奇·格雷','Moisés Caicedo':'凯塞多','Reece James':'里斯·詹姆斯','João Pedro':'若昂·佩德罗','Levi Colwill':'科尔威尔','Virgil van Dijk':'范戴克','Alisson':'阿利松','Florian Wirtz':'维尔茨','Miloš Kerkez':'凯尔凯兹','Wataru Endo':'远藤航','Lionel Messi':'梅西','Kevin De Bruyne':'德布劳内','Luka Modrić':'莫德里奇','Cristiano Ronaldo':'C罗','Son Heung-min':'孙兴慜',
+  'Mohamed Salah':'萨拉赫','Vinícius Júnior':'维尼修斯','Rodri':'罗德里','Robert Lewandowski':'莱万多夫斯基','Bernardo Silva':'贝尔纳多·席尔瓦','Antoine Griezmann':'格列兹曼','Lautaro Martínez':'劳塔罗·马丁内斯','Virgil van Dijk':'范戴克','Thibaut Courtois':'库尔图瓦','Alisson Becker':'阿利松','Ederson':'埃德森','Rafael Leão':'莱奥','Victor Osimhen':'奥斯梅恩','Khvicha Kvaratskhelia':'克瓦拉茨赫利亚','Nicolò Barella':'巴雷拉','Achraf Hakimi':'阿什拉夫·哈基米','William Saliba':'萨利巴','Martin Ødegaard':'厄德高','Declan Rice':'赖斯','Kai Havertz':'哈弗茨','Cole Palmer':'帕尔默','Enzo Fernández':'恩佐·费尔南德斯','Nicolas Jackson':'尼古拉斯·杰克逊','Bruno Fernandes':'布鲁诺·费尔南德斯','Marcus Rashford':'拉什福德','Mason Mount':'芒特','Rasmus Højlund':'霍伊伦','Frenkie de Jong':'弗朗基·德容','Pedri':'佩德里','Gavi':'加维','Raphinha':'拉菲尼亚','Robert Sánchez':'罗伯特·桑切斯','Joshua Kimmich':'基米希','Leroy Sané':'萨内','Serge Gnabry':'格纳布里','Michael Olise':'奥利塞','Jamal Musiala':'穆西亚拉','Thomas Müller':'穆勒','Matthijs de Ligt':'德里赫特','Kingsley Coman':'科曼','Achraf Hakimi':'阿什拉夫·哈基米','Marquinhos':'马尔基尼奥斯','Gianluigi Donnarumma':'多纳鲁马','Ousmane Dembélé':'登贝莱','Khvicha Kvaratskhelia':'克瓦拉茨赫利亚','Rúben Neves':'鲁本·内维斯','Fabián Ruiz':'法比安·鲁伊斯','Wesley Fofana':'福法纳','Thiago Silva':'蒂亚戈·席尔瓦','Casemiro':'卡塞米罗','Mats Hummels':'胡梅尔斯','James Maddison':'麦迪逊','Dominic Solanke':'索兰克','Richarlison':'理查利松','Heung-min Son':'孙兴慜'
+};
+const initialZh={A:'阿',B:'布',C:'克',D:'德',E:'埃',F:'弗',G:'格',H:'哈',I:'伊',J:'杰',K:'凯',L:'莱',M:'马',N:'诺',O:'奥',P:'佩',Q:'奎',R:'里',S:'萨',T:'特',U:'乌',V:'维',W:'威',X:'西',Y:'尤',Z:'泽'};
+function fallbackZh(en){
+  return String(en||'球员').split(/\s+/).filter(Boolean).map(word=>initialZh[word[0].toUpperCase()]||'球').join('·');
+}
+function displayZh(p){ return p.hidden || /[\u4e00-\u9fff]/.test(p.name) ? p.name : (exactZh[p.en] || fallbackZh(p.en)); }
+function standardize(p){
+  const ovr=p.hidden?99:Math.max(77,Math.min(91,Math.round(Number(p.ovr)||77)));
+  const star=config.starBands.find(b=>ovr>=b.min).star;
+  return Object.assign({},p,{name:displayZh(p),ovr,star});
+}
+const players=rawPlayers.map(standardize);
 const index=a=>Object.fromEntries(a.map(x=>[x.id,x]));
 const pools=Object.fromEntries(config.starBands.map(({star})=>[star,players.filter(p=>p.star===star&&!p.hidden)]));
 const hiddenPool=players.filter(p=>p.hidden);

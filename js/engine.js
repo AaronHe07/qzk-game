@@ -1,6 +1,6 @@
 (function(Q){
 'use strict';
-const {players,byId,formations,pools,config:C}=Q.data;
+const {players,byId,formations,pools,hiddenPool,config:C}=Q.data;
 const slotsOf=s=>formations[s.squad.formation];
 const blank=formation=>({formation,slots:Object.fromEntries(formations[formation].map(x=>[x.id,null]))});
 function fresh(){return {version:1,coins:C.coins.initial,collection:{},squad:blank('4-3-3'),pity5:0,lastLoginDate:null,totalPulls:0,history:[],sound:true};}
@@ -12,11 +12,13 @@ function naturalStar(r){for(const [star,bound] of thresholds) if(r<bound)return 
 function sample(star,rng){const pool=pools[star];return pool[Math.floor(rng()*pool.length)];}
 function credit(cards,id){const count=(cards[id]||0)+1;return {...cards,[id]:count};}
 function debit(cards,id){const next={...cards};if(--next[id]===0)delete next[id];return next;}
-function result(p,collection,isPity){const n=collection[p.id];return {playerId:p.id,star:p.star,isNew:n===1,ownedAfter:n,isPity};}
+function sampleHidden(rng){return hiddenPool[Math.floor(rng()*hiddenPool.length)];}
+function result(p,collection,isPity){const n=collection[p.id];return {playerId:p.id,star:p.star,isNew:n===1,ownedAfter:n,isPity,hidden:!!p.hidden};}
 // 单张只结算卡册和保底。价格和历史记录由整个包统一结算。
 function drawOne(s,rng){
- const raw=naturalStar(rng()), forced=s.pity5>=C.pity.fiveStarPity-1 && raw!==5;
- const p=sample(forced?5:raw,rng),collection=credit(s.collection,p.id);
+ const roll=rng(),hidden=roll>0&&roll<C.hidden.rate;
+ const raw=hidden?5:naturalStar(hidden?1:(roll-C.hidden.rate)/(1-C.hidden.rate)), forced=!hidden&&s.pity5>=C.pity.fiveStarPity-1&&raw!==5;
+ const p=hidden?sampleHidden(rng):sample(forced?5:raw,rng),collection=credit(s.collection,p.id);
  return {state:{...s,collection,pity5:p.star===5?0:s.pity5+1,totalPulls:s.totalPulls+1},result:result(p,collection,forced)};
 }
 function draw(s,n,rng){

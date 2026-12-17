@@ -3,7 +3,7 @@
 // 门将按速度、站位、手型、开球、反应、扑救映射。星级严格按 OVR；RM、LM 分别并入 RW、LW。
 (function(Q){
 'use strict';
-const clubs=[
+const baseClubs=[
   {"id":"rma","name":"皇家马德里","short":"皇马","en":"Real Madrid","c1":"#F4F4F4","c2":"#D4AF37"},
   {"id":"bar","name":"巴塞罗那","short":"巴萨","en":"FC Barcelona","c1":"#A50044","c2":"#004D98"},
   {"id":"psg","name":"巴黎圣日耳曼","short":"巴黎","en":"Paris Saint-Germain","c1":"#004170","c2":"#DA291C"},
@@ -20,7 +20,7 @@ const clubs=[
   {"id":"int","name":"国际米兰","short":"国米","en":"Inter Milan","c1":"#0068A8","c2":"#221F20"},
   {"id":"lafc","name":"洛杉矶FC","short":"洛杉矶FC","en":"LAFC","c1":"#C39E6D","c2":"#000000"}
 ];
-const players=[
+const basePlayers=[
   {"id":"p01","name":"姆巴佩","en":"Kylian Mbappé","club":"rma","pos":"ST","alt":"LW","ovr":91,"star":5,"pace":96,"phys":76,"ctrl":92,"pass":80,"shoot":91,"def":29},
   {"id":"p02","name":"贝林厄姆","en":"Jude Bellingham","club":"rma","pos":"CAM","alt":"CM","ovr":90,"star":5,"pace":79,"phys":85,"ctrl":88,"pass":83,"shoot":86,"def":79},
   {"id":"p03","name":"巴尔韦德","en":"Federico Valverde","club":"rma","pos":"CM","alt":"RB","ovr":87,"star":4,"pace":90,"phys":85,"ctrl":81,"pass":83,"shoot":84,"def":81},
@@ -72,6 +72,15 @@ const players=[
   {"id":"p49","name":"C罗","en":"Cristiano Ronaldo","club":"nas","pos":"ST","alt":null,"ovr":84,"star":3,"pace":67,"phys":75,"ctrl":78,"pass":75,"shoot":88,"def":33},
   {"id":"p50","name":"孙兴慜","en":"Son Heung-min","club":"lafc","pos":"ST","alt":"LW","ovr":81,"star":2,"pace":81,"phys":74,"ctrl":80,"pass":79,"shoot":81,"def":41}
 ];
+const hiddenPlayers=[
+  {id:'h01',name:'傅天一',en:'Fu Tianyi',club:'rma',pos:'CAM',alt:'CM',ovr:99,star:5,hidden:true,pace:99,phys:99,ctrl:99,pass:99,shoot:99,def:99},
+  {id:'h02',name:'马辉越',en:'Ma Huiyue',club:'psg',pos:'ST',alt:'LW',ovr:99,star:5,hidden:true,pace:99,phys:99,ctrl:99,pass:99,shoot:99,def:99},
+  {id:'h03',name:'何逸灏',en:'He Yihao',club:'bay',pos:'CM',alt:'CDM',ovr:99,star:5,hidden:true,pace:99,phys:99,ctrl:99,pass:99,shoot:99,def:99},
+  {id:'h04',name:'陈昭宇',en:'Chen Zhaoyu',club:'mci',pos:'CB',alt:'CDM',ovr:99,star:5,hidden:true,pace:99,phys:99,ctrl:99,pass:99,shoot:99,def:99},
+  {id:'h05',name:'钟佳函',en:'Zhong Jiahan',club:'mia',pos:'GK',alt:null,ovr:99,star:5,hidden:true,pace:99,phys:99,ctrl:99,pass:99,shoot:99,def:99}
+];
+const clubs=[...baseClubs,...(Q.EXTRA_CLUBS||[]).filter(c=>!baseClubs.some(x=>x.id===c.id))];
+const players=[...basePlayers,...(Q.EXTRA_PLAYERS||[]),...hiddenPlayers];
 const formations={
   "4-3-3": [
     {
@@ -305,6 +314,7 @@ const config={
     "refundEqualsOvr": true,
     "cap": 100
   },
+  "hidden": {"rate": 0.0005},
   "starBands": [
     {
       "star": 5,
@@ -329,10 +339,11 @@ const config={
   ]
 };
 const index=a=>Object.fromEntries(a.map(x=>[x.id,x]));
-const pools=Object.fromEntries(config.starBands.map(({star})=>[star,players.filter(p=>p.star===star)]));
+const pools=Object.fromEntries(config.starBands.map(({star})=>[star,players.filter(p=>p.star===star&&!p.hidden)]));
+const hiddenPool=players.filter(p=>p.hidden);
 function freeze(x){
  if(x && typeof x==='object' && !Object.isFrozen(x)){ Object.freeze(x); Object.values(x).forEach(freeze); }
  return x;
 }
-Q.data=freeze({clubs,players,formations,config,pools,byId:index(players),byClub:index(clubs),stats:{pace:'速度',phys:'身体',ctrl:'控球',pass:'传球',shoot:'射门',def:'防守'}});
-})(globalThis.QZK={});
+Q.data=freeze({clubs,players,formations,config,pools,hiddenPool,byId:index(players),byClub:index(clubs),stats:{pace:'速度',phys:'身体',ctrl:'控球',pass:'传球',shoot:'射门',def:'防守'}});
+})(globalThis.QZK||{});

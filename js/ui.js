@@ -15,7 +15,7 @@ const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rules=`<table><thead><tr><th>星级</th><th>人数</th><th>自然概率</th></tr></thead><tbody>${C.starBands.map(({star})=>`<tr><td style="color:var(--star${star})">${star}★</td><td>${pools[star].length}</td><td>${Math.round(C.rates[star]*100)}%</td></tr>`).join('')}</tbody></table>
 <p>先抽星级。同星级内，每名球员的概率相同。</p><p>十连至少出一张 4★ 及以上。若十张都没出，最后一张替换为 4★。</p><p>连续 49 抽没出 5★，下一抽必出。抽到 5★ 后重新计数。单抽和十连共用这个计数，十连的 4★ 保底不影响它。</p>`;
 const gameplay=rules+`<h3>排阵</h3><p>主位置按 1.0 计算，副位置 0.92，错位 0.80。门将只守门，其他球员不能守门。同一球员只能上场一次。</p><p>有效值 = 球员总评 × 契合系数。阵容总评 = 11 个位置的有效值之和 ÷ 11，最后四舍五入。空位计 0。</p><h3>金币</h3><p>每天首次进入游戏领 500 金币，按设备本地日期计算。单抽 100，十连 900。</p><p>重复卡只增加张数。每解约一张，返还与球员总评相同的金币，最多 100。若他正在首发，该位置会空出来。解约最后一张后，图鉴退回未拥有。</p>`;
-const dataInfo=`<p>球员为虚构角色。能力值与总评采用所提供的第一周期方案。方案注明参考 EA SPORTS FC 27（2026-27 赛季）公开数据库，日期为 2026-12-17。本作为非商业练习作品，与 EA 无关。</p><p>外场球员依次展示速度、身体、控球、传球、射门、防守。门将依次对应速度、站位、手型、开球、反应、扑救，所以速度通常只有 45–50。</p><p>星级按总评划分：88 及以上为 5★，85–87 为 4★，82–84 为 3★，79–81 为 2★，78 及以下为 1★。</p><p>右、左边前卫归入 RW、LW，副位置以卡面为准。50 人共分 10 个主位置：GK 5、LB 3、CB 10、RB 3、CDM 8、CM 3、CAM 5、LW 2、RW 3、ST 8。</p>`;
+const dataInfo=`<p>可见球员库约 500 人，包含五大联赛公开数据中的主流球员；另有 5 名隐藏款球员，能力值全满、爆率极低，不计入图鉴和收集进度，但抽到后可以上场。</p><p>外场球员依次展示速度、身体、控球、传球、射门、防守。门将依次对应速度、站位、手型、开球、反应、扑救。星级按总评划分：88 及以上为 5★，85–87 为 4★，82–84 为 3★，79–81 为 2★，78 及以下为 1★。</p>`;
 // 短促的滤波噪声用于交互反馈，不加载音频文件。
 function effects(){
  let ctx;
@@ -35,7 +35,7 @@ Q.mount=function(game){
  const sound=k=>{if(game.state.sound)fx(k);};
  let page=0,view='',pack=null,frame=0,closeTimer,previousCoins,pendingDiff=0;
  const snapshot=()=>E.exportSquadSnapshot(game.state);
- const total=()=>Object.keys(game.state.collection).length;
+ const visiblePlayers=players.filter(p=>!p.hidden),total=()=>Object.keys(game.state.collection).filter(id=>!byId[id]?.hidden).length;
  const rank=()=>snapshot().rating;
  const animateCoins=()=>{
   const value=game.state.coins,el=$('#coins');$('#unsaved').hidden=game.saved;
@@ -70,7 +70,7 @@ Q.mount=function(game){
  }
  function home(){
   const {coins,pity5}=game.state,need=C.pity.fiveStarPity-pity5;
-  main.innerHTML=`<div class="cover">${stadium}<div class="title"><h1>球足<span>况实</span></h1><p>2026-27 球星卡池 · 50 人</p></div>
+  main.innerHTML=`<div class="cover">${stadium}<div class="title"><h1>球足<span>况实</span></h1><p>2026-27 球星卡池 · ${visiblePlayers.length} 人</p></div>
    <div class="pair">${card(players[0],'big')}${card(players[19],'big')}</div></div>
    <div class="pool">${C.starBands.map(({star})=>`<span><b style="color:var(--star${star})">${star}★</b> ${pools[star].length} 人</span>`).join('<i>·</i>')}</div>`;
   actions.innerHTML=`<div class="row pity"><span>距必出 <b>5★</b> 还差 <strong>${need}</strong> 抽</span>${btn('rules',icon('info')+'概率与规则','link')}</div><div class="meter"><i style="width:${pity5*2}%"></i></div>
@@ -110,7 +110,7 @@ Q.mount=function(game){
  }
  function album(){
   const count=total(),collection=game.state.collection;
-  main.innerHTML=`<div class="row"><h2>图鉴</h2><span>已拥有 <b>${count}</b> / 50</span></div><div class="meter"><i style="width:${count*2}%"></i></div><div class="grid">${ordered.map(p=>btn('detail:'+p.id,card(p,'mini',!collection[p.id],collection[p.id]))).join('')}</div>`;
+  main.innerHTML=`<div class="row"><h2>图鉴</h2><span>已拥有 <b>${count}</b> / ${visiblePlayers.length}</span></div><div class="meter"><i style="width:${count/visiblePlayers.length*100}%"></i></div><div class="grid">${ordered.filter(p=>!p.hidden).map(p=>btn('detail:'+p.id,card(p,'mini',!collection[p.id],collection[p.id]))).join('')}</div>`;
  }
  function detail(id){
   const p=byId[id],n=game.state.collection[id]||0;
@@ -138,7 +138,7 @@ Q.mount=function(game){
    }).join('')}</div>`;
  }
  function choose(key,group='全部'){
-  const state=game.state,{slots}=snapshot(),current=slots.find(x=>x.slot===key),list=E.candidates(state,current.pos).filter(({p})=>!groups[group]||groups[group].includes(p.pos));
+  const state=game.state,{slots}=snapshot(),current=slots.find(x=>x.slot===key),used=new Set(slots.filter(x=>x.player).map(x=>x.player)),list=E.candidates(state,current.pos,used).filter(({p})=>!groups[group]||groups[group].includes(p.pos));
   const rows=list.map(({p,fit,eff})=>{
    const was=slots.find(x=>x.player===p.id && x.slot!==key);
    return btn(`place:${key}:${p.id}`,`${card(p,'micro')}<span class="who"><b>${p.name}</b><small>${p.ovr} · ${p.pos}${p.alt?'/'+p.alt:''} · 持有 ×${state.collection[p.id]}</small></span>${was?`<small>已在 ${was.pos}</small>`:''}${fitLabel(fit)}<strong>${Math.round(eff)}</strong>`,'candidate');

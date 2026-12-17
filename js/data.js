@@ -345,6 +345,17 @@ const exactZh={
   'Mohamed Salah':'萨拉赫','Vinícius Júnior':'维尼修斯','Rodri':'罗德里','Robert Lewandowski':'莱万多夫斯基','Bernardo Silva':'贝尔纳多·席尔瓦','Antoine Griezmann':'格列兹曼','Lautaro Martínez':'劳塔罗·马丁内斯','Virgil van Dijk':'范戴克','Thibaut Courtois':'库尔图瓦','Alisson Becker':'阿利松','Ederson':'埃德森','Rafael Leão':'莱奥','Victor Osimhen':'奥斯梅恩','Khvicha Kvaratskhelia':'克瓦拉茨赫利亚','Nicolò Barella':'巴雷拉','Achraf Hakimi':'阿什拉夫·哈基米','William Saliba':'萨利巴','Martin Ødegaard':'厄德高','Declan Rice':'赖斯','Kai Havertz':'哈弗茨','Cole Palmer':'帕尔默','Enzo Fernández':'恩佐·费尔南德斯','Nicolas Jackson':'尼古拉斯·杰克逊','Bruno Fernandes':'布鲁诺·费尔南德斯','Marcus Rashford':'拉什福德','Mason Mount':'芒特','Rasmus Højlund':'霍伊伦','Frenkie de Jong':'弗朗基·德容','Pedri':'佩德里','Gavi':'加维','Raphinha':'拉菲尼亚','Robert Sánchez':'罗伯特·桑切斯','Joshua Kimmich':'基米希','Leroy Sané':'萨内','Serge Gnabry':'格纳布里','Michael Olise':'奥利塞','Jamal Musiala':'穆西亚拉','Thomas Müller':'穆勒','Matthijs de Ligt':'德里赫特','Kingsley Coman':'科曼','Achraf Hakimi':'阿什拉夫·哈基米','Marquinhos':'马尔基尼奥斯','Gianluigi Donnarumma':'多纳鲁马','Ousmane Dembélé':'登贝莱','Khvicha Kvaratskhelia':'克瓦拉茨赫利亚','Rúben Neves':'鲁本·内维斯','Fabián Ruiz':'法比安·鲁伊斯','Wesley Fofana':'福法纳','Thiago Silva':'蒂亚戈·席尔瓦','Casemiro':'卡塞米罗','Mats Hummels':'胡梅尔斯','James Maddison':'麦迪逊','Dominic Solanke':'索兰克','Richarlison':'理查利松','Heung-min Son':'孙兴慜'
 };
 const initialZh={A:'阿',B:'布',C:'克',D:'德',E:'埃',F:'弗',G:'格',H:'哈',I:'伊',J:'杰',K:'凯',L:'莱',M:'马',N:'诺',O:'奥',P:'佩',Q:'奎',R:'里',S:'萨',T:'特',U:'乌',V:'维',W:'威',X:'西',Y:'尤',Z:'泽'};
+const positionOverrides={
+  'Ousmane Dembélé':['RW','LW'],'Khvicha Kvaratskhelia':['LW','CAM'],'Julián Álvarez':['ST','CAM'],
+  'Ademola Lookman':['RW','ST'],'Donyell Malen':['ST','LW'],'Alphonso Davies':['LB','LW'],
+  'Jeremie Frimpong':['RB','RW'],'Miguel Gutiérrez':['LB','LW'],'Alex Iwobi':['CAM','LW'],
+  'Rayan Aït-Nouri':['LB','LWB'],'Michael Kayode':['RB','RWB'],'Tino Livramento':['RB','LB'],
+  'Djed Spence':['RB','LB'],'Destiny Udogie':['LB','CB'],'Malo Gusto':['RB','RWB'],
+  'Sergi Cardona':['LB','CB'],'Ian Maatsen':['LB','LW'],'Nuno Mendes':['LB','LW'],
+  'Federico Dimarco':['LB','LM'],'Filip Kostić':['LW','LB'],'Joško Gvardiol':['CB','LB'],
+  'Nicolò Barella':['CM','CDM'],'Bruno Guimarães':['CM','CDM'],'Scott McTominay':['CM','CDM'],
+  'Frenkie de Jong':['CM','CDM'],'Declan Rice':['CDM','CM'],'Joshua Kimmich':['CDM','CM']
+};
 function fallbackZh(en){
   return String(en||'球员').split(/\s+/).filter(Boolean).map(word=>initialZh[word[0].toUpperCase()]||'球').join('·');
 }
@@ -352,7 +363,8 @@ function displayZh(p){ return p.hidden ? p.name : p.en; }
 function standardize(p){
   const ovr=p.hidden?99:Math.max(77,Math.min(91,Math.round(Number(p.ovr)||77)));
   const star=config.starBands.find(b=>ovr>=b.min).star;
-  return Object.assign({},p,{name:displayZh(p),ovr,star});
+  const pos=positionOverrides[p.en];
+  return Object.assign({},p,{name:displayZh(p),ovr,star,...(pos?{pos:pos[0],alt:pos[1]}:{})});
 }
 const players=rawPlayers.map(standardize);
 const index=a=>Object.fromEntries(a.map(x=>[x.id,x]));

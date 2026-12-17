@@ -314,7 +314,7 @@ const config={
     "refundEqualsOvr": true,
     "cap": 100
   },
-  "hidden": {"rate": 0.0005},
+  "hidden": {"rate": 0.002},
   "starBands": [
     {
       "star": 5,

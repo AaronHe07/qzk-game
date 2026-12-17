@@ -7,15 +7,15 @@ const groups={全部:null,门将:['GK'],后卫:['LB','CB','RB'],中场:['CDM','C
 const tabs=['抽卡','阵容','图鉴','设置'];
 const $=sel=>document.querySelector(sel);
 const btn=(action,text,cls='',disabled=false)=>`<button type="button" data-act="${action}" class="${cls}" ${disabled?'disabled':''}>${text}</button>`;
-const badge=r=>`<span class="tag ${r.isNew?'new':''}">${r.isNew?'NEW':'重复 ×'+r.ownedAfter}</span>`;
+const badge=r=>r.hidden?'<span class="tag mystery-tag">✦ 神秘球员 ✦</span>':`<span class="tag ${r.isNew?'new':''}">${r.isNew?'NEW':'重复 ×'+r.ownedAfter}</span>`;
 const fitLabel=f=>`<span class="fit ${f===1?'primary':f===.92?'secondary':'off'}">${f===1?'主':f===.92?'副':'错位'}</span>`;
 const signed=n=>(n>0?'+':'−')+Math.abs(n);
 const delta=n=>n?`<b class="delta ${n<0?'loss':''}">${signed(n)}</b>`:'';
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rules=`<table><thead><tr><th>星级</th><th>人数</th><th>自然概率</th></tr></thead><tbody>${C.starBands.map(({star})=>`<tr><td style="color:var(--star${star})">${star}★</td><td>${pools[star].length}</td><td>${Math.round(C.rates[star]*100)}%</td></tr>`).join('')}</tbody></table>
-<p>先抽星级。同星级内，每名球员的概率相同。</p><p>十连至少出一张 4★ 及以上。若十张都没出，最后一张替换为 4★。</p><p>连续 49 抽没出 5★，下一抽必出。抽到 5★ 后重新计数。单抽和十连共用这个计数，十连的 4★ 保底不影响它。</p>`;
+<p>普通球员每人等概率。神秘球员独立抽取，单抽概率为 ${C.hidden.rate*100}%。</p><p>十连至少出一张 4★ 及以上。若十张都没出，最后一张替换为 4★。</p><p>连续 49 抽没出 5★，下一抽必出。抽到 5★ 后重新计数。单抽和十连共用这个计数，十连的 4★ 保底不影响它。</p>`;
 const gameplay=rules+`<h3>排阵</h3><p>主位置按 1.0 计算，副位置 0.92，错位 0.80。门将只守门，其他球员不能守门。同一球员只能上场一次。</p><p>有效值 = 球员总评 × 契合系数。阵容总评 = 11 个位置的有效值之和 ÷ 11，最后四舍五入。空位计 0。</p><h3>金币</h3><p>每天首次进入游戏领 500 金币，按设备本地日期计算。单抽 100，十连 900。</p><p>重复卡只增加张数。每解约一张，返还与球员总评相同的金币，最多 100。若他正在首发，该位置会空出来。解约最后一张后，图鉴退回未拥有。</p>`;
-const dataInfo=`<p>可见球员库约 500 人，包含五大联赛公开数据中的主流球员；另有 5 名隐藏款球员，能力值全满、爆率极低，不计入图鉴和收集进度，但抽到后可以上场。</p><p>外场球员依次展示速度、身体、控球、传球、射门、防守。门将依次对应速度、站位、手型、开球、反应、扑救。星级按总评划分：88 及以上为 5★，85–87 为 4★，82–84 为 3★，79–81 为 2★，78 及以下为 1★。</p>`;
+const dataInfo=`<p>可见球员库约 500 人，包含五大联赛公开数据中的主流球员；另有 5 名隐藏款球员，能力值全满、单抽爆率 ${C.hidden.rate*100}%，不计入图鉴和收集进度，但抽到后可以上场。</p><p>外场球员依次展示速度、身体、控球、传球、射门、防守。门将依次对应速度、站位、手型、开球、反应、扑救。星级按总评划分：88 及以上为 5★，85–87 为 4★，82–84 为 3★，80–81 为 2★，79 及以下为 1★。</p>`;
 // 短促的滤波噪声用于交互反馈，不加载音频文件。
 function effects(){
  let ctx;
@@ -80,7 +80,7 @@ Q.mount=function(game){
   const results=game.pull(n);if(!results)return;animateCoins();home();
   pack={results,open:new Set(),running:0,auto:false};
   const single=n===1;
-  modal('pack',`<div class="packtop">${single?'':btn('skip','跳过','link')}</div><div class="stage ${single?'single':'ten'}">${results.map((r,i)=>`<div class="cell" style="--rare:var(--star${r.star})"><button class="flip" data-act="flip:${i}" aria-label="翻开第 ${i+1} 张"><span class="rotor">${back()}${card(byId[r.playerId],single?'big':'tiny')}</span></button>${badge(r)}</div>`).join('')}</div><div class="foot"></div>`,'screen');
+  modal('pack',`<div class="packtop">${single?'':btn('skip','跳过','link')}</div><div class="stage ${single?'single':'ten'}">${results.map((r,i)=>`<div class="cell ${r.hidden?'mystery-cell':''}" style="--rare:var(--star${r.star})"><button class="flip" data-act="flip:${i}" aria-label="翻开第 ${i+1} 张"><span class="rotor">${back()}${card(byId[r.playerId],single?'big':'tiny')}</span></button>${badge(r)}</div>`).join('')}</div><div class="foot"></div>`,'screen');
   packFooter();
  }
  function packFooter(){
@@ -89,9 +89,9 @@ Q.mount=function(game){
  }
  function flip(i){
   const current=pack;if(!current||current.open.has(i))return 0;
-  const r=current.results[i],cell=dialog.querySelectorAll('.cell')[i],ms=reduced()?150:450,extra=reduced()?0:r.star===5?1200:r.star===4?800:0;
+  const r=current.results[i],cell=dialog.querySelectorAll('.cell')[i],ms=reduced()?150:r.hidden?700:450,extra=reduced()?0:r.hidden?1800:r.star===5?1200:r.star===4?800:0;
   current.open.add(i);current.running++;cell.classList.add('revealed');cell.querySelector('button').setAttribute('aria-label',byId[r.playerId].name+' '+r.star+'星');sound('flip');packFooter();
-  if(r.star===5)cell.insertAdjacentHTML('beforeend','<b class="five">5★</b>');
+  if(r.hidden)cell.insertAdjacentHTML('beforeend','<b class="mystery-label">✦ 神秘球员 ✦</b>');else if(r.star===5)cell.insertAdjacentHTML('beforeend','<b class="five">5★</b>');
   setTimeout(()=>{
    if(pack!==current)return;
    cell.classList.add('shown');if(extra){cell.classList.add('shine');cell.style.setProperty('--duration',extra+'ms');sound('show');}

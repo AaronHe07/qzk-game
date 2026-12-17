@@ -30,7 +30,7 @@ function jersey(p,unknown){
 }
 function card(p,size='mini',unknown=false,count=0){
  const c=byClub[p.club],large=size==='big';
- return `<span class="card ${size} s${p.star} ${unknown?'unknown':''}" style="--rare:var(--star${p.star})">
+ return `<span class="card ${size} s${p.star} ${unknown?'unknown':''} ${p.hidden?'mystery-card':''}" style="--rare:var(--star${p.star})">
  <svg class="facets" viewBox="0 0 200 280" preserveAspectRatio="none" aria-hidden="true"><g fill="currentColor"><path opacity=".09" d="M0 34 100 119 200 34V62L100 145 0 62Z"/><path opacity=".12" d="M0 82 100 167 200 82V142L100 185 0 142Z"/><path opacity=".15" d="M0 105 70 164 0 135ZM200 105 130 164 200 135Z"/></g><g fill="none" stroke="currentColor" opacity=".45"><path d="M7 26V7H26M174 7H193V26M7 254V273H26M174 273H193V254"/><path d="M0 68 100 153 200 68M0 74 100 159 200 74"/></g></svg>
  <b class="ovr">${p.ovr}</b><span class="pos">${p.pos}</span><span class="stars">${'★'.repeat(p.star)}</span>
  ${large?`<svg class="shield" viewBox="0 0 50 56"><path d="M3 6 25 2 47 6V30Q45 43 25 54Q5 43 3 30Z" fill="${c.c1}" stroke="${c.c2}" stroke-width="3"/><text x="25" y="32" text-anchor="middle" font-size="${p.club.length===4?14:17}" font-weight="900" fill="${ink(c.c1)}">${p.club.toUpperCase()}</text></svg>`:''}
